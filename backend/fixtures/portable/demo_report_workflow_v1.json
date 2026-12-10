@@ -1,0 +1,165 @@
+{
+  "format_version": "1.0",
+  "workflow_key": "demo_create_report_v1",
+  "title": "Acme Analytics Report Creation",
+  "description": "Six-stage deterministic workflow to select a campaign, choose channels and date range, confirm report submission, and track asynchronous completion.",
+  "start_step": "list_campaigns",
+  "max_auto_transitions": 8,
+  "steps": {
+    "list_campaigns": {
+      "kind": "call_operation",
+      "operation_key": "GET /api/v1/campaigns",
+      "input_bindings": {
+        "query": {
+          "status": "active"
+        }
+      },
+      "output_mappings": {
+        "campaigns": "/data"
+      },
+      "next_step": "select_campaign"
+    },
+    "select_campaign": {
+      "kind": "collect_input",
+      "prompt": "Select the campaign you want to generate a report for.",
+      "fields": [
+        {
+          "name": "campaign_id",
+          "type": "string",
+          "required": true,
+          "options_from": "state.campaigns",
+          "option_id_key": "id",
+          "option_label_key": "name",
+          "description": "Target campaign ID or exact campaign name."
+        }
+      ],
+      "next_step": "list_channels"
+    },
+    "list_channels": {
+      "kind": "call_operation",
+      "operation_key": "GET /api/v1/campaigns/{campaign_id}/channels",
+      "input_bindings": {
+        "path": {
+          "campaign_id": "state.campaign_id"
+        }
+      },
+      "output_mappings": {
+        "channels": "/data"
+      },
+      "next_step": "select_channels_and_fields"
+    },
+    "select_channels_and_fields": {
+      "kind": "collect_input",
+      "prompt": "Select one or more channels, a date range, and the export format.",
+      "fields": [
+        {
+          "name": "channel_ids",
+          "type": "array",
+          "required": true,
+          "multiple": true,
+          "min_items": 1,
+          "options_from": "state.channels",
+          "option_id_key": "id",
+          "option_label_key": "name",
+          "description": "Channels to include in the report."
+        },
+        {
+          "name": "date_range",
+          "type": "object",
+          "required": true,
+          "required_properties": ["start_date", "end_date"],
+          "properties": {
+            "start_date": {
+              "type": "string"
+            },
+            "end_date": {
+              "type": "string"
+            }
+          },
+          "description": "Inclusive start and end dates in YYYY-MM-DD format."
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "required": true,
+          "enum": ["pdf", "csv"],
+          "description": "Report file format."
+        }
+      ],
+      "next_step": "confirm_report_submission"
+    },
+    "confirm_report_submission": {
+      "kind": "confirm_action",
+      "prompt": "Confirm submission of this Acme Analytics report job.",
+      "operation_key": "POST /api/v1/reports",
+      "summary_bindings": {
+        "body": {
+          "campaign_id": "state.campaign_id",
+          "channel_ids": "state.channel_ids",
+          "date_range": "state.date_range",
+          "format": "state.format"
+        }
+      },
+      "on_confirmed": "submit_report"
+    },
+    "submit_report": {
+      "kind": "call_operation",
+      "operation_key": "POST /api/v1/reports",
+      "input_bindings": {
+        "body": {
+          "campaign_id": "state.campaign_id",
+          "channel_ids": "state.channel_ids",
+          "date_range": "state.date_range",
+          "format": "state.format"
+        }
+      },
+      "output_mappings": {
+        "report_id": "/data/report_id"
+      },
+      "next_step": "check_report_status"
+    },
+    "check_report_status": {
+      "kind": "check_job_status",
+      "operation_key": "GET /api/v1/reports/{report_id}",
+      "job_id_binding": "state.report_id",
+      "input_bindings": {
+        "path": {
+          "report_id": "state.report_id"
+        }
+      },
+      "status_pointer": "/data/status",
+      "pending_statuses": ["queued", "running"],
+      "ready_statuses": ["completed"],
+      "failed_statuses": ["failed"],
+      "result_mappings": {
+        "download_url": "/data/download_url",
+        "completed_at": "/data/completed_at"
+      },
+      "error_pointer": "/data/error_message",
+      "on_ready": "finish_ready",
+      "on_failed": "finish_failed"
+    },
+    "finish_ready": {
+      "kind": "finish",
+      "outcome": "completed",
+      "message": "Your Acme Analytics report is ready for download.",
+      "result_bindings": {
+        "campaign_id": "state.campaign_id",
+        "channel_ids": "state.channel_ids",
+        "completed_at": "state.completed_at",
+        "download_url": "state.download_url",
+        "format": "state.format",
+        "report_id": "state.report_id"
+      }
+    },
+    "finish_failed": {
+      "kind": "finish",
+      "outcome": "failed",
+      "message": "Acme Analytics report generation failed.",
+      "result_bindings": {
+        "job_error": "state.job_error",
+        "report_id": "state.report_id"
+      }
+    }
+  }
+}

@@ -1,0 +1,333 @@
+{
+  "format_version": "1.0",
+  "openapi_version": "3.1.0",
+  "operations": [
+    {
+      "argument_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "additionalProperties": false,
+            "properties": {
+              "report_id": {
+                "description": "Identifier of the report job.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "report_id"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "description": "Permanently delete a generated report artifact.",
+      "format_version": "1.0",
+      "operation_id": "delete_report",
+      "operation_key": "DELETE /api/v1/reports/{report_id}",
+      "private_http_mapping": {
+        "body_media_type": null,
+        "body_required": false,
+        "method": "DELETE",
+        "path_params": [
+          {
+            "explode": false,
+            "name": "report_id",
+            "required": true,
+            "style": "simple"
+          }
+        ],
+        "path_template": "/api/v1/reports/{report_id}",
+        "query_params": []
+      },
+      "public_name": "delete_report",
+      "summary": "Delete report",
+      "support_reason": null,
+      "support_status": "supported"
+    },
+    {
+      "argument_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "additionalProperties": false,
+            "properties": {
+              "search": {
+                "description": "Optional substring filter matched against campaign names.",
+                "maxLength": 120,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "description": "Optional campaign lifecycle status filter.",
+                "enum": [
+                  "active",
+                  "paused",
+                  "archived"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "description": "Return active or archived campaigns accessible to the authenticated user.",
+      "format_version": "1.0",
+      "operation_id": "list_campaigns",
+      "operation_key": "GET /api/v1/campaigns",
+      "private_http_mapping": {
+        "body_media_type": null,
+        "body_required": false,
+        "method": "GET",
+        "path_params": [],
+        "path_template": "/api/v1/campaigns",
+        "query_params": [
+          {
+            "explode": true,
+            "is_array": false,
+            "name": "search",
+            "required": false,
+            "style": "form"
+          },
+          {
+            "explode": true,
+            "is_array": false,
+            "name": "status",
+            "required": false,
+            "style": "form"
+          }
+        ]
+      },
+      "public_name": "list_campaigns",
+      "summary": "List campaigns",
+      "support_reason": null,
+      "support_status": "supported"
+    },
+    {
+      "argument_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "additionalProperties": false,
+            "properties": {
+              "campaign_id": {
+                "description": "Target campaign identifier.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "campaign_id"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "description": "Return marketing channels linked to a specific campaign.",
+      "format_version": "1.0",
+      "operation_id": "list_channels",
+      "operation_key": "GET /api/v1/campaigns/{campaign_id}/channels",
+      "private_http_mapping": {
+        "body_media_type": null,
+        "body_required": false,
+        "method": "GET",
+        "path_params": [
+          {
+            "explode": false,
+            "name": "campaign_id",
+            "required": true,
+            "style": "simple"
+          }
+        ],
+        "path_template": "/api/v1/campaigns/{campaign_id}/channels",
+        "query_params": []
+      },
+      "public_name": "list_channels",
+      "summary": "List campaign channels",
+      "support_reason": null,
+      "support_status": "supported"
+    },
+    {
+      "argument_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "additionalProperties": false,
+            "properties": {
+              "report_id": {
+                "description": "Identifier of the report job.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "report_id"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "description": "Fetch the current execution status and download URL for a report job.",
+      "format_version": "1.0",
+      "operation_id": "get_report_status",
+      "operation_key": "GET /api/v1/reports/{report_id}",
+      "private_http_mapping": {
+        "body_media_type": null,
+        "body_required": false,
+        "method": "GET",
+        "path_params": [
+          {
+            "explode": false,
+            "name": "report_id",
+            "required": true,
+            "style": "simple"
+          }
+        ],
+        "path_template": "/api/v1/reports/{report_id}",
+        "query_params": []
+      },
+      "public_name": "get_report_status",
+      "summary": "Get report job status",
+      "support_reason": null,
+      "support_status": "supported"
+    },
+    {
+      "argument_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "campaign_id": {
+                "description": "Identifier of the target campaign.",
+                "minLength": 1,
+                "type": "string"
+              },
+              "channel_ids": {
+                "description": "One or more channel identifiers to include in the report.",
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "date_range": {
+                "additionalProperties": false,
+                "properties": {
+                  "end_date": {
+                    "description": "Inclusive report end date (YYYY-MM-DD).",
+                    "format": "date",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                    "type": "string"
+                  },
+                  "start_date": {
+                    "description": "Inclusive report start date (YYYY-MM-DD).",
+                    "format": "date",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "end_date",
+                  "start_date"
+                ],
+                "type": "object"
+              },
+              "format": {
+                "default": "pdf",
+                "description": "Export format for the generated report.",
+                "enum": [
+                  "pdf",
+                  "csv"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "campaign_id",
+              "channel_ids",
+              "date_range"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
+      "description": "Queue a new Acme Analytics performance report for the selected campaign and channels.",
+      "format_version": "1.0",
+      "operation_id": "create_report",
+      "operation_key": "POST /api/v1/reports",
+      "private_http_mapping": {
+        "body_media_type": "application/json",
+        "body_required": true,
+        "method": "POST",
+        "path_params": [],
+        "path_template": "/api/v1/reports",
+        "query_params": []
+      },
+      "public_name": "create_report",
+      "summary": "Create asynchronous report",
+      "support_reason": null,
+      "support_status": "supported"
+    },
+    {
+      "argument_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "description": "Intentionally unsupported multipart upload endpoint used to test unsupported operation flagging.",
+      "format_version": "1.0",
+      "operation_id": "upload_asset",
+      "operation_key": "POST /api/v1/uploads",
+      "private_http_mapping": {
+        "body_media_type": null,
+        "body_required": false,
+        "method": "POST",
+        "path_params": [],
+        "path_template": "/api/v1/uploads",
+        "query_params": []
+      },
+      "public_name": "upload_asset",
+      "summary": "Upload raw binary asset",
+      "support_reason": "Unsupported required requestBody media type(s): multipart/form-data.",
+      "support_status": "unsupported"
+    }
+  ],
+  "sha256_digest": "5c6484d875351101b5096ea5ba965d753d107c3e8bd9d928b6ce7e33c44a9041",
+  "summary": {
+    "servers": [
+      "https://api.acme-analytics.example"
+    ],
+    "supported_operations": 5,
+    "title": "Acme Analytics Demo API",
+    "total_operations": 6,
+    "unsupported_operations": 1,
+    "version": "1.0.0"
+  },
+  "warnings": []
+}

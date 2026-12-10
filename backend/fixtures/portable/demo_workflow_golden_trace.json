@@ -1,0 +1,221 @@
+{
+  "description": "Deterministic end-to-end golden trace for the Acme Analytics demo report workflow.",
+  "initial_state": {},
+  "steps": [
+    {
+      "new_turn": true,
+      "expected": {
+        "action": "call_operation",
+        "current_step": "list_campaigns",
+        "end_turn": false,
+        "event_types": ["workflow.operation_requested"],
+        "mapped_arguments": {
+          "query": {
+            "status": "active"
+          }
+        },
+        "operation_key": "GET /api/v1/campaigns",
+        "status": "running"
+      }
+    },
+    {
+      "operation_result": {
+        "ok": true,
+        "body": {
+          "data": [
+            {"id": "cmp_101", "name": "Spring Launch"},
+            {"id": "cmp_202", "name": "Summer Promo"}
+          ]
+        }
+      },
+      "expected": {
+        "action": "wait_input",
+        "current_step": "select_campaign",
+        "end_turn": true,
+        "event_types": ["workflow.step_completed", "workflow.input_required"],
+        "status": "waiting_input"
+      }
+    },
+    {
+      "new_turn": true,
+      "user_input": {
+        "campaign_id": "Spring Launch"
+      },
+      "expected": {
+        "action": "call_operation",
+        "current_step": "list_channels",
+        "end_turn": false,
+        "event_types": ["workflow.step_completed", "workflow.operation_requested"],
+        "mapped_arguments": {
+          "path": {
+            "campaign_id": "cmp_101"
+          }
+        },
+        "operation_key": "GET /api/v1/campaigns/{campaign_id}/channels",
+        "status": "running"
+      }
+    },
+    {
+      "operation_result": {
+        "ok": true,
+        "body": {
+          "data": [
+            {"id": "ch_meta", "name": "Meta Ads"},
+            {"id": "ch_google", "name": "Google Search"},
+            {"id": "ch_tiktok", "name": "TikTok Ads"}
+          ]
+        }
+      },
+      "expected": {
+        "action": "wait_input",
+        "current_step": "select_channels_and_fields",
+        "end_turn": true,
+        "event_types": ["workflow.step_completed", "workflow.input_required"],
+        "status": "waiting_input"
+      }
+    },
+    {
+      "new_turn": true,
+      "user_input": {
+        "channel_ids": ["ch_meta", "Google Search"],
+        "date_range": {
+          "start_date": "2026-11-01",
+          "end_date": "2026-11-30"
+        },
+        "format": "pdf"
+      },
+      "expected": {
+        "action": "wait_confirmation",
+        "current_step": "confirm_report_submission",
+        "end_turn": true,
+        "event_types": ["workflow.step_completed", "workflow.confirmation_required"],
+        "mapped_arguments": {
+          "body": {
+            "campaign_id": "cmp_101",
+            "channel_ids": ["ch_meta", "ch_google"],
+            "date_range": {
+              "end_date": "2026-11-30",
+              "start_date": "2026-11-01"
+            },
+            "format": "pdf"
+          }
+        },
+        "operation_key": "POST /api/v1/reports",
+        "status": "waiting_confirmation"
+      }
+    },
+    {
+      "new_turn": true,
+      "confirmation_decision": "confirm",
+      "expected": {
+        "action": "call_operation",
+        "current_step": "submit_report",
+        "end_turn": false,
+        "event_types": ["workflow.confirmation_accepted", "workflow.operation_requested"],
+        "mapped_arguments": {
+          "body": {
+            "campaign_id": "cmp_101",
+            "channel_ids": ["ch_meta", "ch_google"],
+            "date_range": {
+              "end_date": "2026-11-30",
+              "start_date": "2026-11-01"
+            },
+            "format": "pdf"
+          }
+        },
+        "operation_key": "POST /api/v1/reports",
+        "status": "running"
+      }
+    },
+    {
+      "operation_result": {
+        "ok": true,
+        "body": {
+          "data": {
+            "report_id": "rep_9001",
+            "status": "queued"
+          }
+        }
+      },
+      "expected": {
+        "action": "check_job_status",
+        "current_step": "check_report_status",
+        "end_turn": false,
+        "event_types": ["workflow.step_completed", "workflow.status_check_requested"],
+        "job_id": "rep_9001",
+        "mapped_arguments": {
+          "path": {
+            "report_id": "rep_9001"
+          }
+        },
+        "operation_key": "GET /api/v1/reports/{report_id}",
+        "status": "running"
+      }
+    },
+    {
+      "operation_result": {
+        "ok": true,
+        "body": {
+          "data": {
+            "report_id": "rep_9001",
+            "status": "running"
+          }
+        }
+      },
+      "expected": {
+        "action": "wait_queued",
+        "current_step": "check_report_status",
+        "end_turn": true,
+        "event_types": ["workflow.queued"],
+        "job_id": "rep_9001",
+        "status": "queued"
+      }
+    },
+    {
+      "new_turn": true,
+      "expected": {
+        "action": "check_job_status",
+        "current_step": "check_report_status",
+        "end_turn": false,
+        "event_types": ["workflow.status_check_requested"],
+        "job_id": "rep_9001",
+        "mapped_arguments": {
+          "path": {
+            "report_id": "rep_9001"
+          }
+        },
+        "operation_key": "GET /api/v1/reports/{report_id}",
+        "status": "running"
+      }
+    },
+    {
+      "operation_result": {
+        "ok": true,
+        "body": {
+          "data": {
+            "report_id": "rep_9001",
+            "status": "completed",
+            "download_url": "https://api.acme-analytics.example/downloads/rep_9001.pdf",
+            "completed_at": "2026-12-09T18:05:00Z"
+          }
+        }
+      },
+      "expected": {
+        "action": "finish",
+        "current_step": "finish_ready",
+        "end_turn": true,
+        "event_types": ["workflow.job_ready", "workflow.completed"],
+        "job_id": "rep_9001",
+        "result": {
+          "campaign_id": "cmp_101",
+          "channel_ids": ["ch_meta", "ch_google"],
+          "completed_at": "2026-12-09T18:05:00Z",
+          "download_url": "https://api.acme-analytics.example/downloads/rep_9001.pdf",
+          "format": "pdf",
+          "report_id": "rep_9001"
+        },
+        "status": "completed"
+      }
+    }
+  ]
+}

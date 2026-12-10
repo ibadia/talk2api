@@ -1,0 +1,83 @@
+[project]
+name = "chatbotify-backend"
+version = "0.1.0"
+description = "Self-hostable OpenAPI tool and declarative workflow chatbot backend built on Django REST Framework and ASGI."
+requires-python = ">=3.11"
+dependencies = [
+    "Django==4.2.15",
+    "gunicorn==22.0.0",
+    "uvicorn==0.23.2",
+    "sentry-sdk>=2.8.0",
+    "djangorestframework==3.15.2",
+    "drf-yasg==1.21.8",
+    "django-jsonfield==1.4.1",
+    "djangorestframework-simplejwt==5.3.1",
+    "django-cors-headers==4.3.1",
+    "psycopg2-binary>=2.9.7",
+    "django-environ==0.10.0",
+    "openpyxl==3.1.2",
+    "weasyprint==68.1",
+    "redis==4.4.4",
+    "celery==5.3.4",
+    "django-celery-beat==2.6.0",
+    "zstandard==0.23.0",
+    "djangorestframework-api-key==3.0.0",
+    "whitenoise==6.6.0",
+    "django-lb-health-check==1.0.1",
+    "requests",
+    "PyYAML==6.0.3",
+    "jsonschema==4.26.0",
+    "httpx==0.28.1",
+    "openai==3.66.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==7.4.0",
+    "pytest-django==4.5.2",
+    "factory_boy==3.2.1",
+    "pytest-cov==4.1.0",
+    "black==22.8.0",
+    "ruff==0.5.3",
+    "pre-commit==3.3.3",
+    "freezegun==1.2.2",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "unit_test_settings"
+python_files = "test_*.py"
+addopts = "--nomigrations --ignore=venv --ignore=.venv -p no:warnings"
+django_debug_mode = true
+
+[tool.ruff]
+line-length = 150
+target-version = "py39"
+extend-select = [
+  "T20", # enforce flake8-print (T20) rules (https://docs.astral.sh/ruff/rules/#flake8-print-t20)
+  "N", # https://docs.astral.sh/ruff/rules/#pep8-naming-n
+  "DJ012",
+]
+ignore = [
+    "E712",  # Allow using if x == False, as it's not always equivalent to if x.
+    "E501",  # Supress line-too-long warnings: trust black's judgement on this one.
+]
+
+[tool.ruff.per-file-ignores]
+"__init__.py" = ["F401"]
+
+[tool.isort]
+profile = "black"
+py_version=39
+skip = ["venv", ".venv", "migrations"]
+
+[tool.black]
+line-length = 88
+target-version = ['py39']
+force-exclude = '''
+/(
+  migrations
+)/
+'''

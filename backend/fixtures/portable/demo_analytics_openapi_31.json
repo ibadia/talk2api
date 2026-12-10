@@ -1,0 +1,232 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Acme Analytics Demo API",
+    "version": "1.0.0",
+    "description": "Synthetic OpenAPI 3.1.0 specification for portable testing of the Acme Analytics report workflow."
+  },
+  "servers": [
+    {
+      "url": "https://api.acme-analytics.example",
+      "description": "Synthetic demo fixture origin (not a production endpoint)"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "DateRange": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start_date", "end_date"],
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "Inclusive report start date (YYYY-MM-DD)."
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "Inclusive report end date (YYYY-MM-DD)."
+          }
+        }
+      },
+      "CreateReportRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["campaign_id", "channel_ids", "date_range"],
+        "properties": {
+          "campaign_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identifier of the target campaign."
+          },
+          "channel_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "One or more channel identifiers to include in the report."
+          },
+          "date_range": {
+            "$ref": "#/components/schemas/DateRange"
+          },
+          "format": {
+            "type": "string",
+            "enum": ["pdf", "csv"],
+            "default": "pdf",
+            "description": "Export format for the generated report."
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/v1/campaigns": {
+      "get": {
+        "operationId": "list_campaigns",
+        "summary": "List campaigns",
+        "description": "Return active or archived campaigns accessible to the authenticated user.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Optional substring filter matched against campaign names.",
+            "schema": {
+              "type": ["string", "null"],
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Optional campaign lifecycle status filter.",
+            "schema": {
+              "type": "string",
+              "enum": ["active", "paused", "archived"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Campaign list"
+          }
+        }
+      }
+    },
+    "/api/v1/campaigns/{campaign_id}/channels": {
+      "parameters": [
+        {
+          "name": "campaign_id",
+          "in": "path",
+          "required": true,
+          "description": "Target campaign identifier.",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "get": {
+        "operationId": "list_channels",
+        "summary": "List campaign channels",
+        "description": "Return marketing channels linked to a specific campaign.",
+        "responses": {
+          "200": {
+            "description": "Channel list"
+          }
+        }
+      }
+    },
+    "/api/v1/reports": {
+      "post": {
+        "operationId": "create_report",
+        "summary": "Create asynchronous report",
+        "description": "Queue a new Acme Analytics performance report for the selected campaign and channels.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Report job accepted"
+          }
+        }
+      }
+    },
+    "/api/v1/reports/{report_id}": {
+      "parameters": [
+        {
+          "name": "report_id",
+          "in": "path",
+          "required": true,
+          "description": "Identifier of the report job.",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "get": {
+        "operationId": "get_report_status",
+        "summary": "Get report job status",
+        "description": "Fetch the current execution status and download URL for a report job.",
+        "responses": {
+          "200": {
+            "description": "Report status"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_report",
+        "summary": "Delete report",
+        "description": "Permanently delete a generated report artifact.",
+        "responses": {
+          "204": {
+            "description": "Report deleted"
+          }
+        }
+      }
+    },
+    "/api/v1/uploads": {
+      "post": {
+        "operationId": "upload_asset",
+        "summary": "Upload raw binary asset",
+        "description": "Intentionally unsupported multipart upload endpoint used to test unsupported operation flagging.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Asset uploaded"
+          }
+        }
+      }
+    }
+  }
+}
