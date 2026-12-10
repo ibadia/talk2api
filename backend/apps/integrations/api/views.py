@@ -23,10 +23,8 @@ from apps.integrations.api.serializers import (
     SpecRevisionSerializer,
 )
 from apps.integrations.models import (
-    ApiIntegration,
     Assistant,
     AssistantRevision,
-    ImportedOperation,
 )
 from apps.integrations.services.assistant_service import (
     AssistantServiceError,
@@ -42,12 +40,18 @@ from apps.integrations.services.import_service import (
     IntegrationImportError,
     import_spec_for_integration,
 )
+from apps.integrations.services.integration_service import (
+    IntegrationServiceError,
+    create_integration_for_workspace,
+    get_integration_for_user,
+    list_integrations_for_user,
+    list_operations_for_integration,
+)
 from apps.integrations.services.publish_service import (
     CrossWorkspacePublicationError,
     IncompatiblePublishError,
     publish_assistant_revision,
 )
-from apps.users.models import Organization
 from apps.users.permissions import IsWorkspaceAdmin, IsWorkspaceMember
 from apps.users.services.workspace_service import filter_queryset_for_user_workspaces
 from utils.pagination import CorePagination
@@ -90,12 +94,7 @@ class IntegrationListCreateAPIView(APIView):
     )
     def get(self, request):
         workspace_id = request.query_params.get("workspace_id")
-        qs = filter_queryset_for_user_workspaces(
-            ApiIntegration.objects.select_related("workspace", "active_spec_revision"),
-            request.user,
-            workspace_field="workspace_id",
-            workspace_id=workspace_id,
-        ).order_by("-created_at", "id")
+        qs = list_integrations_for_user(request.user, workspace_id=workspace_id)
         paginator = CorePagination()
         page = paginator.paginate_queryset(qs, request, view=self)
         serializer = ApiIntegrationSerializer(page, many=True)
@@ -121,22 +120,22 @@ class IntegrationListCreateAPIView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        workspace = Organization.objects.filter(pk=data["workspace_id"]).first()
-        if workspace is None:
+        try:
+            integration = create_integration_for_workspace(
+                workspace_id=data["workspace_id"],
+                display_name=data["display_name"],
+                upstream_origin=data["upstream_origin"],
+                auth_mode=data["auth_mode"],
+            )
+        except IntegrationServiceError as exc:
             return Response(
                 APIResponse.get_response(
-                    message="Workspace not found.",
-                    error={"code": "WORKSPACE_NOT_FOUND"},
+                    message=exc.message,
+                    error={"code": exc.error_code},
                 ),
-                status=status.HTTP_404_NOT_FOUND,
+                status=exc.status_code,
             )
 
-        integration = ApiIntegration.objects.create(
-            workspace=workspace,
-            display_name=data["display_name"],
-            upstream_origin=data["upstream_origin"],
-            auth_mode=data["auth_mode"],
-        )
         return Response(
             APIResponse.get_response(
                 message="API integration created successfully.",
@@ -171,17 +170,7 @@ class IntegrationSpecImportAPIView(APIView):
         tags=["integrations"],
     )
     def post(self, request, integration_id: int):
-        integration = (
-            filter_queryset_for_user_workspaces(
-                ApiIntegration.objects.select_related(
-                    "workspace", "active_spec_revision"
-                ),
-                request.user,
-                workspace_field="workspace_id",
-            )
-            .filter(pk=integration_id)
-            .first()
-        )
+        integration = get_integration_for_user(request.user, integration_id)
         if integration is None:
             return Response(
                 APIResponse.get_response(
@@ -261,15 +250,7 @@ class IntegrationOperationsListAPIView(APIView):
         tags=["integrations"],
     )
     def get(self, request, integration_id: int):
-        integration = (
-            filter_queryset_for_user_workspaces(
-                ApiIntegration.objects.select_related("active_spec_revision"),
-                request.user,
-                workspace_field="workspace_id",
-            )
-            .filter(pk=integration_id)
-            .first()
-        )
+        integration = get_integration_for_user(request.user, integration_id)
         if integration is None:
             return Response(
                 APIResponse.get_response(
@@ -280,20 +261,7 @@ class IntegrationOperationsListAPIView(APIView):
             )
 
         paginator = CorePagination()
-        if integration.active_spec_revision_id is None:
-            empty_qs = ImportedOperation.objects.none()
-            page = paginator.paginate_queryset(empty_qs, request, view=self)
-            return paginator.get_paginated_response(
-                ImportedOperationSerializer(page, many=True).data
-            )
-
-        ops_qs = (
-            ImportedOperation.objects.filter(
-                revision_id=integration.active_spec_revision_id
-            )
-            .select_related("revision")
-            .order_by("operation_key", "id")
-        )
+        ops_qs = list_operations_for_integration(integration)
         page = paginator.paginate_queryset(ops_qs, request, view=self)
         serializer = ImportedOperationSerializer(page, many=True)
         return paginator.get_paginated_response(serializer.data)
@@ -533,14 +501,8 @@ class OperationConfirmationCreateAPIView(APIView):
         serializer.is_valid(raise_exception=True)
         validated = serializer.validated_data
 
-        integration = (
-            filter_queryset_for_user_workspaces(
-                ApiIntegration.objects.select_related("workspace"),
-                request.user,
-                workspace_field="workspace_id",
-            )
-            .filter(pk=validated["integration_id"])
-            .first()
+        integration = get_integration_for_user(
+            request.user, validated["integration_id"]
         )
         if integration is None:
             return Response(

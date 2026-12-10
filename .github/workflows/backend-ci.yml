@@ -1,0 +1,42 @@
+name: Backend CI
+
+on:
+  push:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+
+jobs:
+  backend-checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - run: uv sync --frozen
+      - name: Ruff lint
+        run: uv run ruff check .
+      - name: Black format check
+        run: uv run black --check .
+      - name: Django system check
+        env:
+          SECRET_KEY: ci-check-secret
+          DATABASE_URL: sqlite:///db.sqlite3
+          FRONTEND_URL: http://localhost:3000
+          BACKEND_URL: http://localhost:8000
+        run: uv run python manage.py check
+      - name: Pending migrations check
+        env:
+          SECRET_KEY: ci-check-secret
+          DATABASE_URL: sqlite:///db.sqlite3
+          FRONTEND_URL: http://localhost:3000
+          BACKEND_URL: http://localhost:8000
+        run: uv run python manage.py makemigrations --check --dry-run
+      - name: Pytest with coverage gate (>=90%)
+        run: uv run python -m pytest -vv --cov=apps.integrations --cov=apps.conversations --cov=chatbot_core --cov-fail-under=90

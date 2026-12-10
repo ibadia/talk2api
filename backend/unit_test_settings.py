@@ -1,8 +1,13 @@
 import os
 
+os.environ.setdefault("SECRET_KEY", "test-secret-key")
+os.environ.setdefault("DATABASE_URL", "sqlite:///db.sqlite3")
+os.environ.setdefault("FRONTEND_URL", "http://localhost:3000")
+os.environ.setdefault("BACKEND_URL", "http://localhost:8000")
+
 from django.test.runner import DiscoverRunner
 
-from core.settings import *  # noqa: F403
+from core.settings import *  # noqa: F403, E402
 
 UNDER_TEST = True
 
