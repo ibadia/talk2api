@@ -40,6 +40,10 @@ def test_no_pending_uncreated_django_migrations():
     call_command("makemigrations", "--check", "--dry-run", verbosity=0)
 
 
+def test_django_system_check_passes():
+    call_command("check", verbosity=0)
+
+
 def test_env_example_documents_all_core_settings_env_vars():
     settings_src = (BACKEND_ROOT / "core" / "settings.py").read_text(encoding="utf-8")
     env_example = (BACKEND_ROOT / ".env.example").read_text(encoding="utf-8")

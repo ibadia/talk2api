@@ -32,7 +32,10 @@ from chatbot_core.workflow.types import (
     WorkflowStep,
     parse_workflow_definition,
 )
-from chatbot_core.workflow.validator import validate_workflow_definition
+from chatbot_core.workflow.validator import (
+    extract_referenced_operation_keys,
+    validate_workflow_definition,
+)
 
 __all__ = [
     "WORKFLOW_FORMAT_VERSION",
@@ -54,6 +57,7 @@ __all__ = [
     "WorkflowParseError",
     "WorkflowStep",
     "decode_pointer_tokens",
+    "extract_referenced_operation_keys",
     "parse_workflow_definition",
     "replay_golden_trace",
     "resolve_binding",

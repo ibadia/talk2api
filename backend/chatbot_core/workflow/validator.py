@@ -531,3 +531,16 @@ def validate_workflow_definition(
             )
 
     return ValidationReport(valid=len(errors) == 0, errors=errors)
+
+
+def extract_referenced_operation_keys(definition: WorkflowDefinition) -> list[str]:
+    """Return sorted unique operation_keys referenced across all workflow steps."""
+    keys: set[str] = set()
+    for step in definition.steps.values():
+        if isinstance(step, (CallOperationStep, CheckJobStatusStep)):
+            if step.operation_key.strip():
+                keys.add(step.operation_key.strip())
+        elif isinstance(step, ConfirmActionStep) and step.operation_key:
+            if step.operation_key.strip():
+                keys.add(step.operation_key.strip())
+    return sorted(keys)

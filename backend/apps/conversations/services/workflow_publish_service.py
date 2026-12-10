@@ -13,14 +13,14 @@ from apps.integrations.models import Assistant, OperationGrant
 from apps.users.services.workspace_service import filter_queryset_for_user_workspaces
 from chatbot_core.importer.types import ToolDescriptor
 from chatbot_core.workflow.types import (
-    CallOperationStep,
-    CheckJobStatusStep,
-    ConfirmActionStep,
     WorkflowDefinition,
     WorkflowParseError,
     parse_workflow_definition,
 )
-from chatbot_core.workflow.validator import validate_workflow_definition
+from chatbot_core.workflow.validator import (
+    extract_referenced_operation_keys,
+    validate_workflow_definition,
+)
 
 
 class WorkflowValidationError(Exception):
@@ -37,19 +37,6 @@ class WorkflowValidationError(Exception):
         self.message = message
         self.errors = list(errors or [])
         self.error_code = error_code
-
-
-def extract_referenced_operation_keys(definition: WorkflowDefinition) -> list[str]:
-    """Return sorted unique operation_keys referenced across all workflow steps."""
-    keys: set[str] = set()
-    for step in definition.steps.values():
-        if isinstance(step, (CallOperationStep, CheckJobStatusStep)):
-            if step.operation_key.strip():
-                keys.add(step.operation_key.strip())
-        elif isinstance(step, ConfirmActionStep) and step.operation_key:
-            if step.operation_key.strip():
-                keys.add(step.operation_key.strip())
-    return sorted(keys)
 
 
 def get_granted_operations_for_assistant(
