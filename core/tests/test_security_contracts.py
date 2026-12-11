@@ -12,7 +12,7 @@ from rest_framework.test import APIClient
 
 from apps.users.factories import UserFactory
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 # Audited public endpoints where AllowAny is an intentional product requirement.
 # Adding a new public endpoint requires an explicit allowlist entry and review.
@@ -98,18 +98,9 @@ def test_swagger_docs_require_admin_user():
     assert member_resp.status_code == 403
 
 
-def test_no_coupled_root_compose_file_exists():
-    forbidden = (
-        "docker-compose.yml",
-        "docker-compose.yaml",
-        "compose.yml",
-        "compose.yaml",
-    )
-    existing = [name for name in forbidden if (REPO_ROOT / name).exists()]
-    assert not existing, (
-        "Backend and frontend deploy independently; do not add root Compose files: "
-        f"{existing}"
-    )
+def test_compose_and_dockerfile_live_at_project_root():
+    assert (PROJECT_ROOT / "docker-compose.yml").is_file()
+    assert (PROJECT_ROOT / "Dockerfile").is_file()
 
 
 def test_security_headers_and_host_defaults_are_hardened():

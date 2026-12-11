@@ -2,6 +2,7 @@
 .env
 .env.*
 .git
+.github
 .gitignore
 .pytest_cache
 .ruff_cache
@@ -10,10 +11,13 @@ docker-compose.yml
 README.md
 __pycache__
 db.sqlite3
+docs
 htmlcov
 media
 staticfiles
 venv
 .venv
 *.log
+*.md
 *.py[cod]
+LICENSE

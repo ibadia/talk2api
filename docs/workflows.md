@@ -142,7 +142,7 @@ Before a `WorkflowRevision` can be published, `validate_workflow_for_assistant` 
 
 ## Complete Example
 
-This example mirrors `backend/fixtures/portable/demo_report_workflow_v1.json`:
+This example mirrors `fixtures/portable/demo_report_workflow_v1.json`:
 
 ```json
 {
@@ -321,7 +321,7 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \
 curl -X POST \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
-  -d @backend/fixtures/portable/demo_report_workflow_v1.json \
+  -d @fixtures/portable/demo_report_workflow_v1.json \
   http://localhost:8000/api/v1/assistants/1/workflows/validate/
 ```
 
@@ -354,7 +354,7 @@ Both raw workflow JSON and `{"definition": { ... }}` payloads are accepted:
 curl -X POST \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
-  -d @backend/fixtures/portable/demo_report_workflow_v1.json \
+  -d @fixtures/portable/demo_report_workflow_v1.json \
   http://localhost:8000/api/v1/assistants/1/workflows/
 ```
 

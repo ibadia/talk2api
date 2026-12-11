@@ -5,7 +5,7 @@ set -Eeuo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 if [[ ! -f .env ]]; then
-    echo "Missing backend/.env. Copy .env.example to .env and configure it first." >&2
+    echo "Missing .env. Copy .env.example to .env and configure it first." >&2
     exit 1
 fi
 
@@ -19,7 +19,7 @@ debug_val="$(grep -E '^DEBUG=' .env | tail -n 1 | cut -d'=' -f2- | tr '[:upper:]
 secret_val="$(grep -E '^SECRET_KEY=' .env | tail -n 1 | cut -d'=' -f2- || true)"
 if [[ "${debug_val}" == "false" || "${debug_val}" == "0" ]]; then
     if [[ -z "${secret_val}" || "${secret_val}" == "change-me" ]]; then
-        echo "Refusing to start with DEBUG=False and placeholder SECRET_KEY in backend/.env." >&2
+        echo "Refusing to start with DEBUG=False and placeholder SECRET_KEY in .env." >&2
         exit 1
     fi
 fi

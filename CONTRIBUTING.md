@@ -11,7 +11,7 @@ Thank you for contributing to Chatbotify.
 
 ```bash
 git clone <repository-url>
-cd chatbotify/backend
+cd chatbotify
 cp .env.example .env
 uv sync
 uv run python manage.py migrate
@@ -27,12 +27,12 @@ git switch -c <issue-number>-short-description
 
 ## 3. Code & quality standards
 
-- Keep framework-free domain logic inside `backend/chatbot_core/` (zero Django/DRF imports).
+- Keep framework-free domain logic inside `chatbot_core/` (zero Django/DRF imports).
 - Keep ORM writes and transactions in `services/`, keeping API views thin and wrapped in `APIResponse.get_response` (except the OpenAI-compatible adapter).
 - Keep test files focused (at most 5 test functions per `test_*.py` file — enforced by `core/tests/test_repo_hygiene.py`).
 - Never commit secrets, `.env` files, or local database files.
 
-Run all required checks from `backend/` before opening a pull request:
+Run all required checks from the repository root before opening a pull request:
 
 ```bash
 uv run python -m pytest -vv --cov=apps.integrations --cov=apps.conversations --cov=chatbot_core --cov-fail-under=90

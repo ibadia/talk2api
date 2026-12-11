@@ -1,6 +1,6 @@
 # Agent Instructions
 
-Run backend checks from `backend/`:
+Run checks from the repository root:
 - `.venv/bin/python -m pytest --cov=apps.integrations --cov=apps.conversations --cov=chatbot_core --cov-fail-under=90`
 - `.venv/bin/ruff check . && .venv/bin/black --check .`
 

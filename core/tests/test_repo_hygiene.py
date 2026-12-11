@@ -54,6 +54,5 @@ def test_env_example_documents_all_core_settings_env_vars():
 
     missing = sorted(var for var in env_vars if f"{var}=" not in env_example)
     assert not missing, (
-        "core/settings.py reads env vars not documented in backend/.env.example: "
-        f"{missing}"
+        "core/settings.py reads env vars not documented in .env.example: " f"{missing}"
     )

@@ -1,10 +1,10 @@
 # Docker Deployment Guide
 
-The backend ships with a self-contained Docker Compose stack in `backend/docker-compose.yml` and a hardened non-root image in `backend/Dockerfile`.
+The backend ships with a self-contained Docker Compose stack in `docker-compose.yml` and a hardened non-root image in `Dockerfile`.
 
 ## Services
 
-`backend/docker-compose.yml` runs:
+`docker-compose.yml` runs:
 
 - **`backend`** — Django 4.2 + DRF + ASGI (`uvicorn`), bound by default to `127.0.0.1:8000` (put TLS termination / reverse proxy in front of it).
 - **`db`** — PostgreSQL 16 (`postgres:16-alpine`), internal Docker network only, persisted in `postgres_data`.
@@ -23,7 +23,7 @@ Neither PostgreSQL nor Redis publishes host ports by default.
 
 ```bash
 git clone <repository-url>
-cd <repository>/backend
+cd <repository>
 cp .env.example .env
 ```
 
@@ -33,7 +33,7 @@ Generate a strong `SECRET_KEY`:
 python3 -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
-Configure `backend/.env` for production:
+Configure `.env` for production:
 
 ```dotenv
 SECRET_KEY=<generated-64-byte-secret>
@@ -54,9 +54,9 @@ When `DEBUG=False`, Django automatically enables:
 - `SECURE_HSTS_SECONDS=31536000` and `SECURE_HSTS_INCLUDE_SUBDOMAINS=True`
 - `SECURE_CONTENT_TYPE_NOSNIFF=True` and `X_FRAME_OPTIONS="DENY"`
 
-> **Local HTTP-only Docker testing:** If you are testing `DEBUG=False` locally without HTTPS termination, set `SECURE_SSL_REDIRECT=False`, `SESSION_COOKIE_SECURE=False`, `CSRF_COOKIE_SECURE=False`, and `SECURE_HSTS_SECONDS=0` in `backend/.env`.
+> **Local HTTP-only Docker testing:** If you are testing `DEBUG=False` locally without HTTPS termination, set `SECURE_SSL_REDIRECT=False`, `SESSION_COOKIE_SECURE=False`, `CSRF_COOKIE_SECURE=False`, and `SECURE_HSTS_SECONDS=0` in `.env`.
 
-> **External managed PostgreSQL:** Set `DOCKER_DATABASE_URL=postgres://<user>:<password>@<host>:5432/<db>` in `backend/.env` to point the Docker services at an external database instead of the bundled `db` container.
+> **External managed PostgreSQL:** Set `DOCKER_DATABASE_URL=postgres://<user>:<password>@<host>:5432/<db>` in `.env` to point the Docker services at an external database instead of the bundled `db` container.
 
 Start the stack:
 
@@ -65,7 +65,7 @@ Start the stack:
 ```
 
 `start.sh`:
-1. verifies `backend/.env` exists and refuses to deploy `DEBUG=False` with a placeholder `SECRET_KEY`;
+1. verifies `.env` exists and refuses to deploy `DEBUG=False` with a placeholder `SECRET_KEY`;
 2. optionally pulls updates when invoked as `./start.sh --pull`;
 3. builds the non-root backend image;
 4. starts `db` and `redis` and waits until both pass health checks;
@@ -105,7 +105,7 @@ docker compose logs --since 10m backend celery-worker celery-beat db redis
 
 ## Updates and rollback
 
-Update from `backend/`:
+Update from the repository root:
 
 ```bash
 git checkout <release-branch-or-tag>
