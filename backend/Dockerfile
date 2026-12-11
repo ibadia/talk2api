@@ -4,9 +4,7 @@ FROM python:3.12-slim
 # Copy uv binaries from the official Astral image
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
-# Set environment variables for Python and uv.
-# Place the virtual environment outside /app so bind-mounting .:/app in
-# docker-compose.yml does not shadow the container's Linux environment.
+# Set environment variables for Python and uv
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
@@ -14,30 +12,30 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH"
 
-# Set the working directory inside the container
 WORKDIR /app
 
-# Install system dependencies required by psycopg2-binary (source fallback) and WeasyPrint.
+# Apply security updates without bloating the runtime image
 RUN apt-get update && apt-get upgrade -y && \
-    apt-get install -y --no-install-recommends \
-        build-essential \
-        libpq-dev \
-        libglib2.0-0 \
-        libcairo2 \
-        libpango-1.0-0 \
-        libpangocairo-1.0-0 \
-        libgdk-pixbuf-2.0-0 \
-        libffi-dev \
-        shared-mime-info \
-        fonts-dejavu-core \
-    && rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/*
+
+# Create a dedicated non-root user for runtime execution
+RUN groupadd --gid 10001 appgroup && \
+    useradd --uid 10001 --gid appgroup --shell /usr/sbin/nologin --create-home appuser
 
 # Install production Python dependencies from the lockfile for layer caching
 COPY pyproject.toml uv.lock .python-version /app/
 RUN uv sync --frozen --no-dev
 
-# Copy the rest of the application code into the container
-COPY . /app/
+# Copy application code and prepare writable asset directories for appuser
+COPY --chown=appuser:appgroup . /app/
+RUN mkdir -p /app/staticfiles /app/media && \
+    chown -R appuser:appgroup /app/staticfiles /app/media
 
-# Expose the port the app will run on
+USER appuser
+
 EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthcheck/', timeout=3)"]
+
+CMD ["uvicorn", "core.asgi:application", "--host", "0.0.0.0", "--port", "8000", "--lifespan", "off"]

@@ -110,3 +110,21 @@ def test_signup_validation_error_does_not_create_workspace():
     assert resp.status_code == 400
     assert User.objects.filter(email="mismatch@example.com").exists() is False
     assert Organization.objects.count() == initial_org_count
+
+
+@pytest.mark.django_db
+def test_signup_rejects_weak_password():
+    initial_org_count = Organization.objects.count()
+    client = APIClient()
+    resp = client.post(
+        "/auth/signup/",
+        {
+            "email": "weakpass@example.com",
+            "password": "password",
+            "confirm_password": "password",
+        },
+        format="json",
+    )
+    assert resp.status_code == 400
+    assert User.objects.filter(email="weakpass@example.com").exists() is False
+    assert Organization.objects.count() == initial_org_count

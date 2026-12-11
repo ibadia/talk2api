@@ -1,7 +1,7 @@
 from celery.result import AsyncResult
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -11,7 +11,7 @@ from utils.response.resp import APIResponse
 
 
 class JobTriggerAPIView(APIView):
-    permission_classes = (AllowAny,)
+    permission_classes = (IsAdminUser,)
 
     @swagger_auto_schema(request_body=JobTriggerSerializer, tags=["jobs"])
     def post(self, request):
@@ -32,7 +32,7 @@ class JobTriggerAPIView(APIView):
 
 
 class JobStatusAPIView(APIView):
-    permission_classes = (AllowAny,)
+    permission_classes = (IsAdminUser,)
 
     @swagger_auto_schema(tags=["jobs"])
     def get(self, request, task_id):

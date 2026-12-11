@@ -31,6 +31,15 @@ jobs:
           FRONTEND_URL: http://localhost:3000
           BACKEND_URL: http://localhost:8000
         run: uv run python manage.py check
+      - name: Django production deployment check
+        env:
+          SECRET_KEY: ci-prod-secret-key-at-least-fifty-characters-long-0123456789
+          DEBUG: "False"
+          ALLOWED_HOSTS: api.example.com
+          DATABASE_URL: sqlite:///db.sqlite3
+          FRONTEND_URL: https://app.example.com
+          BACKEND_URL: https://api.example.com
+        run: uv run python manage.py check --deploy --fail-level WARNING
       - name: Pending migrations check
         env:
           SECRET_KEY: ci-check-secret

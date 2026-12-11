@@ -22,10 +22,7 @@ AUDITED_ALLOW_ANY_ROUTES = frozenset(
         "auth/token/",
         "auth/token/refresh/",
         "auth/token/verify/",
-        "auth/reset-password/",
         "auth/signup/",
-        "api/jobs/trigger/",
-        "api/jobs/<str:task_id>/",
     }
 )
 
@@ -48,12 +45,19 @@ def _view_uses_allow_any(view_cls) -> bool:
     return False
 
 
-def test_drf_defaults_enforce_authentication_and_pagination():
+def test_drf_defaults_enforce_authentication_throttling_and_pagination():
     drf = settings.REST_FRAMEWORK
     assert drf["DEFAULT_PERMISSION_CLASSES"] == [
         "rest_framework.permissions.IsAuthenticated"
     ]
     assert drf["DEFAULT_PAGINATION_CLASS"] == "utils.pagination.CorePagination"
+    assert (
+        "rest_framework.throttling.AnonRateThrottle" in drf["DEFAULT_THROTTLE_CLASSES"]
+    )
+    assert (
+        "rest_framework.throttling.UserRateThrottle" in drf["DEFAULT_THROTTLE_CLASSES"]
+    )
+    assert {"anon", "user", "auth"}.issubset(drf["DEFAULT_THROTTLE_RATES"].keys())
 
 
 def test_allow_any_endpoints_match_explicit_security_allowlist():
@@ -106,3 +110,10 @@ def test_no_coupled_root_compose_file_exists():
         "Backend and frontend deploy independently; do not add root Compose files: "
         f"{existing}"
     )
+
+
+def test_security_headers_and_host_defaults_are_hardened():
+    assert "*" not in settings.ALLOWED_HOSTS
+    assert settings.SECURE_CONTENT_TYPE_NOSNIFF is True
+    assert settings.X_FRAME_OPTIONS == "DENY"
+    assert r"^healthcheck/$" in settings.SECURE_REDIRECT_EXEMPT

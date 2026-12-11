@@ -1,72 +1,99 @@
+x-backend-env: &backend-env
+  DATABASE_URL: ${DOCKER_DATABASE_URL:-postgres://${POSTGRES_USER:-chatbotify}:${POSTGRES_PASSWORD:-chatbotify}@db:5432/${POSTGRES_DB:-chatbotify}}
+  CELERY_BROKER_URL: redis://redis:6379/0
+  CELERY_RESULT_BACKEND: redis://redis:6379/1
+  REDIS_CACHE_URL: redis://redis:6379/2
+
 services:
-  backend:
-    build: .
-    command: uvicorn core.asgi:application --host 0.0.0.0 --port 8000 --lifespan off
+  db:
+    image: postgres:16-alpine
     environment:
-      CELERY_BROKER_URL: redis://host.docker.internal:6379/0
-      CELERY_RESULT_BACKEND: redis://host.docker.internal:6379/1
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      POSTGRES_DB: ${POSTGRES_DB:-chatbotify}
+      POSTGRES_USER: ${POSTGRES_USER:-chatbotify}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chatbotify}
     volumes:
-      - .:/app
-      - ./staticfiles:/staticfiles
-    ports:
-      - "8000:8000"
-    depends_on:
-      - redis
-    restart: always
-
-  celery-worker:
-    build: .
-    command: celery -A core worker --loglevel=info -c 4  # Adjust the number of workers (4 in this example)
-    environment:
-      CELERY_BROKER_URL: redis://host.docker.internal:6379/0
-      CELERY_RESULT_BACKEND: redis://host.docker.internal:6379/1
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    volumes:
-      - .:/app
-    depends_on:
-      - backend
-      - redis
-    restart: always
-
-
-  celery-beat:
-    build: .
-    command: celery -A core beat -l info -S django
-    environment:
-      CELERY_BROKER_URL: redis://host.docker.internal:6379/0
-      CELERY_RESULT_BACKEND: redis://host.docker.internal:6379/1
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    volumes:
-      - .:/app
-    depends_on:
-      - backend
-      - celery-worker
-      - redis
-    restart: always
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-chatbotify} -d ${POSTGRES_DB:-chatbotify}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
 
   redis:
-    image: redis:latest
-    ports:
-      - "6379:6379"
-    restart: always
-
-  onlogs:
-    image: devforth/onlogs
-    restart: always
-    environment:
-      - ADMIN_USERNAME=${ONLOGS_ADMIN_USERNAME}
-      - ADMIN_PASSWORD=${ONLOGS_ADMIN_PASSWORD}
-      - PORT=8798
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - /var/lib/docker/containers:/var/lib/docker/containers # if you want to delete duplicating logs from docker
-      - onlogs-volume:/leveldb
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    image: chatbotify-backend:latest
+    build: .
+    init: true
+    env_file:
+      - .env
+    environment:
+      <<: *backend-env
+    volumes:
+      - staticfiles_data:/app/staticfiles
     ports:
-      - "8798:8798"
+      - "${BACKEND_BIND_HOST:-127.0.0.1}:${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  celery-worker:
+    image: chatbotify-backend:latest
+    build: .
+    init: true
+    command: ["celery", "-A", "core", "worker", "--loglevel=info", "-c", "4"]
+    env_file:
+      - .env
+    environment:
+      <<: *backend-env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A core inspect ping -d celery@$$HOSTNAME"]
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+    restart: unless-stopped
+
+  celery-beat:
+    image: chatbotify-backend:latest
+    build: .
+    init: true
+    command: ["celery", "-A", "core", "beat", "-l", "info", "-S", "django"]
+    env_file:
+      - .env
+    environment:
+      <<: *backend-env
+    depends_on:
+      backend:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    restart: unless-stopped
 
 volumes:
-  onlogs-volume:
+  postgres_data:
+  redis_data:
+  staticfiles_data:
